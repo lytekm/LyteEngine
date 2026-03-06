@@ -4,5 +4,5 @@ add_executable(sandbox2d
 
 target_link_libraries(sandbox2d
     PRIVATE
-        engine_platform
+        engine_core
 )

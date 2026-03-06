@@ -1,40 +1,45 @@
-#include <SDL3/SDL.h>
+#include "engine/core/Application.hpp"
+
 #include <iostream>
 
-int main(int argc, char* argv[])
+class Sandbox2DApp final : public Lyte::Application
 {
-    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+  protected:
+    void OnInitialize() override { std::cout << "Sandbox2D initialized\n"; }
+
+    void OnShutdown() override { std::cout << "Sandbox2D shutdown\n"; }
+
+    void OnUpdate(double deltaTime) override { (void)deltaTime; }
+
+    void OnRender() override {}
+
+    void OnEvent(const Lyte::Platform::Event& event) override
     {
-        std::cout << "SDL Init failed: " << SDL_GetError() << std::endl;
-        return -1;
-    }
-
-    SDL_Window* window = SDL_CreateWindow("Engine Test Window", 800, 600, SDL_WINDOW_RESIZABLE);
-
-    if (!window)
-    {
-        std::cout << "Window creation failed: " << SDL_GetError() << std::endl;
-        return -1;
-    }
-
-    bool running = true;
-    SDL_Event event;
-
-    while (running)
-    {
-        while (SDL_PollEvent(&event))
+        if (event.type == Lyte::Platform::EventType::Resized)
         {
-            if (event.type == SDL_EVENT_QUIT)
-            {
-                running = false;
-            }
+            std::cout << "Window resized: " << event.width << " x " << event.height << '\n';
         }
+    }
+};
 
-        SDL_Delay(16);
+int main()
+{
+    Sandbox2DApp app;
+
+    Lyte::Platform::WindowDesc desc;
+    desc.title = "LyteEngine Sandbox2D";
+    desc.width = 1280;
+    desc.height = 720;
+    desc.resizable = true;
+
+    if (!app.Initialize(desc))
+    {
+        std::cerr << "Failed to initialize application\n";
+        return -1;
     }
 
-    SDL_DestroyWindow(window);
-    SDL_Quit();
+    app.Run();
+    app.Shutdown();
 
     return 0;
 }

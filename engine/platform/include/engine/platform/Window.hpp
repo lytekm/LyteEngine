@@ -1,0 +1,61 @@
+#pragma once
+
+#include <memory>
+#include <string>
+
+struct SDL_Window;
+
+namespace Lyte::Platform
+{
+struct WindowDesc
+{
+    std::string title = "LyteEngine";
+    int width = 1280;
+    int height = 720;
+    bool resizable = true;
+};
+
+enum class EventType
+{
+    None,
+    Quit,
+    Resized
+};
+
+struct Event
+{
+    EventType type = EventType::None;
+    int width = 0;
+    int height = 0;
+};
+
+class Window
+{
+  public:
+    Window();
+    ~Window();
+
+    bool Create(const WindowDesc& desc);
+    void Destroy();
+
+    bool PollEvent(Event& event);
+    void PumpEvents();
+
+    bool ShouldClose() const;
+    void RequestClose();
+
+    int GetWidth() const;
+    int GetHeight() const;
+    const std::string& GetTitle() const;
+
+    SDL_Window* GetNativeHandle() const;
+
+  private:
+    SDL_Window* m_window = nullptr;
+    std::string m_title;
+    int m_width = 0;
+    int m_height = 0;
+    bool m_shouldClose = false;
+    bool m_sdlInitialized = false;
+};
+} // namespace Lyte::Platform

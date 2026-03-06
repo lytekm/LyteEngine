@@ -10,6 +10,7 @@ FetchContent_MakeAvailable(SDL3)
 
 add_library(engine_platform
     src/Window.cpp
+    src/Time.cpp
 )
 
 target_include_directories(engine_platform
