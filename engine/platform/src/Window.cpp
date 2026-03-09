@@ -1,6 +1,6 @@
 #include "engine/platform/Window.hpp"
 
-#include <SDL3/SDL.h>
+#include <engine/sdl/SDL.hpp>
 #include <iostream>
 
 namespace Lyte::Platform

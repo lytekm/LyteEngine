@@ -1,6 +1,6 @@
 #include "engine/platform/Time.hpp"
 
-#include <SDL3/SDL.h>
+#include <engine/sdl/SDL.hpp>
 
 namespace Lyte::Platform
 {
