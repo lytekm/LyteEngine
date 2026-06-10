@@ -27,6 +27,25 @@ bool Window::Create(const WindowDesc& desc)
         flags |= SDL_WINDOW_RESIZABLE;
     }
 
+    if (desc.graphicsApi == GraphicsApi::OpenGL)
+    {
+        flags |= SDL_WINDOW_OPENGL;
+
+        const int profileMask = desc.opengl.coreProfile ? SDL_GL_CONTEXT_PROFILE_CORE
+                                                        : SDL_GL_CONTEXT_PROFILE_COMPATIBILITY;
+
+        if (!SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, desc.opengl.majorVersion) ||
+            !SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, desc.opengl.minorVersion) ||
+            !SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, profileMask) ||
+            !SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, desc.opengl.doubleBuffer ? 1 : 0) ||
+            !SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, desc.opengl.depthBits) ||
+            !SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, desc.opengl.stencilBits))
+        {
+            std::cerr << "SDL_GL_SetAttribute failed: " << SDL_GetError() << '\n';
+            return false;
+        }
+    }
+
     m_window = SDL_CreateWindow(desc.title.c_str(), desc.width, desc.height, flags);
 
     if (!m_window)

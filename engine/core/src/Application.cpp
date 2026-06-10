@@ -10,6 +10,12 @@ bool Application::Initialize(const Platform::WindowDesc& desc)
         return false;
     }
 
+    if (m_renderer && !m_renderer->Initialize(m_window))
+    {
+        m_window.Destroy();
+        return false;
+    }
+
     OnInitialize();
     return true;
 }
@@ -30,6 +36,11 @@ void Application::Run()
                 m_running = false;
             }
 
+            if (event.type == Platform::EventType::Resized && m_renderer)
+            {
+                m_renderer->Resize(event.width, event.height);
+            }
+
             OnEvent(event);
         }
 
@@ -38,15 +49,36 @@ void Application::Run()
         lastTime = currentTime;
 
         OnUpdate(deltaTime);
+
+        if (m_renderer)
+        {
+            m_renderer->BeginFrame();
+        }
+
         OnRender();
+
+        if (m_renderer)
+        {
+            m_renderer->EndFrame();
+        }
     }
 }
 
 void Application::Shutdown()
 {
     OnShutdown();
+
+    if (m_renderer)
+    {
+        m_renderer->Shutdown();
+    }
+
     m_window.Destroy();
 }
 
+void Application::SetRenderer(Renderer::RendererPtr renderer) { m_renderer = std::move(renderer); }
+
 Platform::Window& Application::GetWindow() { return m_window; }
+
+Renderer::IRenderer* Application::GetRenderer() const { return m_renderer.get(); }
 } // namespace Lyte

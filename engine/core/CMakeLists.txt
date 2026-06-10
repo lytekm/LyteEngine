@@ -6,6 +6,7 @@ add_library(engine_core
 target_link_libraries(engine_core
     PUBLIC
         engine_platform
+        engine_renderer
 )
 
 target_include_directories(engine_core PUBLIC include)

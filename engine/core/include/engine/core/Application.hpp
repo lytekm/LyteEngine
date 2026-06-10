@@ -1,6 +1,10 @@
 #pragma once
 
 #include "engine/platform/Window.hpp"
+#include "engine/renderer/Renderer.hpp"
+
+#include <memory>
+#include <utility>
 
 namespace Lyte
 {
@@ -14,7 +18,10 @@ class Application
     void Run();
     void Shutdown();
 
+    void SetRenderer(Renderer::RendererPtr renderer);
+
     Platform::Window& GetWindow();
+    Renderer::IRenderer* GetRenderer() const;
 
   protected:
     virtual void OnInitialize() {}
@@ -25,6 +32,7 @@ class Application
 
   private:
     Platform::Window m_window;
+    Renderer::RendererPtr m_renderer;
     bool m_running = false;
 };
 } // namespace Lyte

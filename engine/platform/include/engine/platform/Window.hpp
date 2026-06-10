@@ -7,12 +7,30 @@ struct SDL_Window;
 
 namespace Lyte::Platform
 {
+enum class GraphicsApi
+{
+    None,
+    OpenGL
+};
+
+struct OpenGLWindowDesc
+{
+    int majorVersion = 3;
+    int minorVersion = 3;
+    bool coreProfile = true;
+    bool doubleBuffer = true;
+    int depthBits = 24;
+    int stencilBits = 8;
+};
+
 struct WindowDesc
 {
     std::string title = "LyteEngine";
     int width = 1280;
     int height = 720;
     bool resizable = true;
+    GraphicsApi graphicsApi = GraphicsApi::None;
+    OpenGLWindowDesc opengl;
 };
 
 enum class EventType
