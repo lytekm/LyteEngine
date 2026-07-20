@@ -8,28 +8,14 @@
 
 namespace
 {
-constexpr const char* kVertexShaderSource = R"(
-#version 330 core
-layout (location = 0) in vec3 aPosition;
-
-void main()
-{
-    gl_Position = vec4(aPosition, 1.0);
-}
-)";
-
-constexpr const char* kFragmentShaderSource = R"(
-#version 330 core
-out vec4 FragColor;
-
-void main()
-{
-    FragColor = vec4(0.94, 0.58, 0.24, 1.0);
-}
-)";
-
 GLuint CompileShader(GLenum type, const char* source)
 {
+    if (source == nullptr)
+    {
+        std::cerr << "OpenGL shader source was null\n";
+        return 0;
+    }
+
     const GLuint shader = glCreateShader(type);
     glShaderSource(shader, 1, &source, nullptr);
     glCompileShader(shader);
@@ -48,15 +34,15 @@ GLuint CompileShader(GLenum type, const char* source)
     return 0;
 }
 
-GLuint CreateShaderProgram()
+GLuint CreateShaderProgram(const char* vertexSource, const char* fragmentSource)
 {
-    const GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, kVertexShaderSource);
+    const GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vertexSource);
     if (vertexShader == 0)
     {
         return 0;
     }
 
-    const GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, kFragmentShaderSource);
+    const GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentSource);
     if (fragmentShader == 0)
     {
         glDeleteShader(vertexShader);
@@ -110,18 +96,17 @@ bool GLRenderer::Initialize(const Platform::Window& window)
     m_context.SetSwapInterval(1);
     Resize(window.GetWidth(), window.GetHeight());
 
-    if (!CreateTriangleResources())
-    {
-        Shutdown();
-        return false;
-    }
-
     return true;
 }
 
 void GLRenderer::Shutdown()
 {
-    DestroyTriangleResources();
+    if (m_window && m_context.IsValid())
+    {
+        m_context.MakeCurrent(*m_window);
+    }
+
+    DestroyResources();
     m_context.Destroy();
     m_window = nullptr;
 }
@@ -166,73 +151,174 @@ void GLRenderer::SetClearColor(float r, float g, float b, float a)
 
 void GLRenderer::Clear()
 {
+    if (!m_context.IsValid())
+    {
+        return;
+    }
+
     glClearColor(m_clearColor[0], m_clearColor[1], m_clearColor[2], m_clearColor[3]);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    if (m_shaderProgram != 0 && m_vertexArray != 0)
-    {
-        glUseProgram(m_shaderProgram);
-        glBindVertexArray(m_vertexArray);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
-        glBindVertexArray(0);
-        glUseProgram(0);
-    }
 }
 
-bool GLRenderer::CreateTriangleResources()
+Renderer::MeshHandle GLRenderer::CreateMesh(const Renderer::MeshDesc& desc)
 {
-    static constexpr float vertices[] = {
-        0.0f, 0.55f, 0.0f,
-        0.55f, -0.45f, 0.0f,
-        -0.55f, -0.45f, 0.0f,
-    };
-
-    m_shaderProgram = CreateShaderProgram();
-    if (m_shaderProgram == 0)
+    if (!m_context.IsValid() || !m_window)
     {
-        return false;
+        return Renderer::kInvalidMeshHandle;
     }
 
-    glGenVertexArrays(1, &m_vertexArray);
-    glGenBuffers(1, &m_vertexBuffer);
+    m_context.MakeCurrent(*m_window);
 
-    if (m_vertexArray == 0 || m_vertexBuffer == 0)
+    if (desc.vertexData == nullptr || desc.vertexDataSize == 0 || desc.vertexCount <= 0 || desc.layout.stride == 0 ||
+        desc.layout.attributes.empty())
     {
-        std::cerr << "Failed to allocate OpenGL triangle buffers\n";
-        DestroyTriangleResources();
-        return false;
+        std::cerr << "Invalid OpenGL mesh description\n";
+        return Renderer::kInvalidMeshHandle;
     }
 
-    glBindVertexArray(m_vertexArray);
-    glBindBuffer(GL_ARRAY_BUFFER, m_vertexBuffer);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
-    glEnableVertexAttribArray(0);
+    MeshResource mesh{};
+    mesh.primitive = ToOpenGLPrimitive(desc.primitive);
+    mesh.vertexCount = desc.vertexCount;
+
+    glGenVertexArrays(1, &mesh.vertexArray);
+    glGenBuffers(1, &mesh.vertexBuffer);
+
+    if (mesh.vertexArray == 0 || mesh.vertexBuffer == 0)
+    {
+        std::cerr << "Failed to allocate OpenGL mesh buffers\n";
+
+        if (mesh.vertexBuffer != 0)
+        {
+            glDeleteBuffers(1, &mesh.vertexBuffer);
+        }
+
+        if (mesh.vertexArray != 0)
+        {
+            glDeleteVertexArrays(1, &mesh.vertexArray);
+        }
+
+        return Renderer::kInvalidMeshHandle;
+    }
+
+    glBindVertexArray(mesh.vertexArray);
+    glBindBuffer(GL_ARRAY_BUFFER, mesh.vertexBuffer);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(desc.vertexDataSize), desc.vertexData, GL_STATIC_DRAW);
+
+    for (const Renderer::VertexAttributeDesc& attribute : desc.layout.attributes)
+    {
+        glVertexAttribPointer(attribute.location,
+                              attribute.componentCount,
+                              GL_FLOAT,
+                              GL_FALSE,
+                              static_cast<GLsizei>(desc.layout.stride),
+                              reinterpret_cast<const void*>(attribute.offset));
+        glEnableVertexAttribArray(attribute.location);
+    }
+
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 
-    return true;
+    const Renderer::MeshHandle handle = m_nextMeshHandle++;
+    m_meshes.emplace(handle, mesh);
+    return handle;
 }
 
-void GLRenderer::DestroyTriangleResources()
+void GLRenderer::DestroyMesh(Renderer::MeshHandle mesh)
 {
-    if (m_vertexBuffer != 0)
+    const auto it = m_meshes.find(mesh);
+    if (it == m_meshes.end())
     {
-        glDeleteBuffers(1, &m_vertexBuffer);
-        m_vertexBuffer = 0;
+        return;
     }
 
-    if (m_vertexArray != 0)
+    if (it->second.vertexBuffer != 0)
     {
-        glDeleteVertexArrays(1, &m_vertexArray);
-        m_vertexArray = 0;
+        glDeleteBuffers(1, &it->second.vertexBuffer);
     }
 
-    if (m_shaderProgram != 0)
+    if (it->second.vertexArray != 0)
     {
-        glDeleteProgram(m_shaderProgram);
-        m_shaderProgram = 0;
+        glDeleteVertexArrays(1, &it->second.vertexArray);
     }
+
+    m_meshes.erase(it);
+}
+
+Renderer::ShaderProgramHandle GLRenderer::CreateShaderProgram(const Renderer::ShaderProgramDesc& desc)
+{
+    if (!m_context.IsValid() || !m_window)
+    {
+        return Renderer::kInvalidShaderProgramHandle;
+    }
+
+    m_context.MakeCurrent(*m_window);
+
+    const GLuint program = ::CreateShaderProgram(desc.vertexSource, desc.fragmentSource);
+    if (program == 0)
+    {
+        return Renderer::kInvalidShaderProgramHandle;
+    }
+
+    const Renderer::ShaderProgramHandle handle = m_nextShaderProgramHandle++;
+    m_shaderPrograms.emplace(handle, program);
+    return handle;
+}
+
+void GLRenderer::DestroyShaderProgram(Renderer::ShaderProgramHandle program)
+{
+    const auto it = m_shaderPrograms.find(program);
+    if (it == m_shaderPrograms.end())
+    {
+        return;
+    }
+
+    glDeleteProgram(it->second);
+    m_shaderPrograms.erase(it);
+}
+
+void GLRenderer::DrawMesh(Renderer::MeshHandle mesh, Renderer::ShaderProgramHandle program)
+{
+    if (!m_context.IsValid())
+    {
+        return;
+    }
+
+    const auto meshIt = m_meshes.find(mesh);
+    const auto programIt = m_shaderPrograms.find(program);
+    if (meshIt == m_meshes.end() || programIt == m_shaderPrograms.end())
+    {
+        return;
+    }
+
+    glUseProgram(programIt->second);
+    glBindVertexArray(meshIt->second.vertexArray);
+    glDrawArrays(meshIt->second.primitive, 0, meshIt->second.vertexCount);
+    glBindVertexArray(0);
+    glUseProgram(0);
+}
+
+void GLRenderer::DestroyResources()
+{
+    while (!m_meshes.empty())
+    {
+        DestroyMesh(m_meshes.begin()->first);
+    }
+
+    while (!m_shaderPrograms.empty())
+    {
+        DestroyShaderProgram(m_shaderPrograms.begin()->first);
+    }
+}
+
+unsigned int GLRenderer::ToOpenGLPrimitive(Renderer::PrimitiveType primitive)
+{
+    switch (primitive)
+    {
+        case Renderer::PrimitiveType::Triangles:
+            return GL_TRIANGLES;
+    }
+
+    return GL_TRIANGLES;
 }
 
 Renderer::RendererPtr CreateRenderer() { return std::make_unique<GLRenderer>(); }
