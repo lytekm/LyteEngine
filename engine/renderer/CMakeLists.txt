@@ -5,4 +5,9 @@ target_include_directories(engine_renderer
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
+target_link_libraries(engine_renderer
+    INTERFACE
+        glm
+)
+
 target_compile_features(engine_renderer INTERFACE cxx_std_20)
