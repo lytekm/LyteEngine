@@ -105,6 +105,34 @@ bool Window::PollEvent(Event& event)
         event.height = m_height;
         return true;
     }
+    case SDL_EVENT_KEY_DOWN:
+        event.type = EventType::KeyPressed;
+        event.key = sdlEvent.key.key;
+        event.repeat = sdlEvent.key.repeat;
+        return true;
+    case SDL_EVENT_KEY_UP:
+        event.type = EventType::KeyReleased;
+        event.key = sdlEvent.key.key;
+        return true;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        event.type = EventType::MouseButtonPressed;
+        event.button = sdlEvent.button.button;
+        event.mouseX = sdlEvent.button.x;
+        event.mouseY = sdlEvent.button.y;
+        return true;
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        event.type = EventType::MouseButtonReleased;
+        event.button = sdlEvent.button.button;
+        event.mouseX = sdlEvent.button.x;
+        event.mouseY = sdlEvent.button.y;
+        return true;
+    case SDL_EVENT_MOUSE_MOTION:
+        event.type = EventType::MouseMoved;
+        event.mouseX = sdlEvent.motion.x;
+        event.mouseY = sdlEvent.motion.y;
+        event.deltaX = sdlEvent.motion.xrel;
+        event.deltaY = sdlEvent.motion.yrel;
+        return true;
 
     default:
     {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <SDL3/SDL.h>
 #include <memory>
 #include <string>
 
@@ -37,7 +38,12 @@ enum class EventType
 {
     None,
     Quit,
-    Resized
+    Resized,
+    KeyPressed,
+    KeyReleased,
+    MouseButtonPressed,
+    MouseButtonReleased,
+    MouseMoved
 };
 
 struct Event
@@ -45,6 +51,13 @@ struct Event
     EventType type = EventType::None;
     int width = 0;
     int height = 0;
+    float mouseX = 0.0f;
+    float mouseY = 0.0f;
+    float deltaX = 0.0f;
+    float deltaY = 0.0f;
+    SDL_Keycode key = 0;
+    bool repeat = false;
+    int button = 0;
 };
 
 class Window
