@@ -1,5 +1,6 @@
 #include "engine/core/Application.hpp"
 #include "engine/opengl/GLRenderer.hpp"
+#include "engine/platform/Inputs.hpp"
 
 #include <cstddef>
 #include <iostream>
@@ -14,9 +15,7 @@ class Sandbox2DApp final : public Lyte::Application
             renderer->SetClearColor(0.07f, 0.11f, 0.16f, 1.0f);
 
             static constexpr float kTriangleVertices[] = {
-                0.0f, 0.55f, 0.0f,
-                0.55f, -0.45f, 0.0f,
-                -0.55f, -0.45f, 0.0f,
+                0.0f, 0.55f, 0.0f, 0.55f, -0.45f, 0.0f, -0.55f, -0.45f, 0.0f,
             };
 
             static constexpr Lyte::Renderer::VertexAttributeDesc kVertexAttributes[] = {
@@ -24,24 +23,24 @@ class Sandbox2DApp final : public Lyte::Application
             };
 
             static constexpr char kVertexShaderSource[] = R"(
-#version 330 core
-layout (location = 0) in vec3 aPosition;
+                #version 330 core
+                layout (location = 0) in vec3 aPosition;
 
-void main()
-{
-    gl_Position = vec4(aPosition, 1.0);
-}
-)";
+                void main()
+                {
+                    gl_Position = vec4(aPosition, 1.0);
+                }
+                )";
 
             static constexpr char kFragmentShaderSource[] = R"(
-#version 330 core
-out vec4 FragColor;
+                #version 330 core
+                out vec4 FragColor;
 
-void main()
-{
-    FragColor = vec4(0.94, 0.58, 0.24, 1.0);
-}
-)";
+                void main()
+                {
+                    FragColor = vec4(0.94, 0.58, 0.24, 1.0);
+                }
+                )";
 
             m_triangleShader = renderer->CreateShaderProgram({
                 .vertexSource = kVertexShaderSource,
@@ -53,10 +52,11 @@ void main()
                 .vertexDataSize = sizeof(kTriangleVertices),
                 .vertexCount = 3,
                 .primitive = Lyte::Renderer::PrimitiveType::Triangles,
-                .layout = {
-                    .stride = 3 * sizeof(float),
-                    .attributes = kVertexAttributes,
-                },
+                .layout =
+                    {
+                        .stride = 3 * sizeof(float),
+                        .attributes = kVertexAttributes,
+                    },
             });
         }
 
@@ -74,7 +74,18 @@ void main()
         std::cout << "Sandbox2D shutdown\n";
     }
 
-    void OnUpdate(double deltaTime) override { (void)deltaTime; }
+    void OnUpdate(double deltaTime) override
+    {
+        (void)deltaTime;
+        if (Lyte::Platform::Inputs::CheckKey(SDL_SCANCODE_W))
+        {
+            std::cout << "w press" << std::endl;
+        }
+        if (Lyte::Platform::Inputs::CheckKey(SDL_SCANCODE_A))
+        {
+            std::cout << "a press" << std::endl;
+        }
+    }
 
     void OnRender() override
     {
@@ -95,7 +106,8 @@ void main()
 
   private:
     Lyte::Renderer::MeshHandle m_triangleMesh = Lyte::Renderer::kInvalidMeshHandle;
-    Lyte::Renderer::ShaderProgramHandle m_triangleShader = Lyte::Renderer::kInvalidShaderProgramHandle;
+    Lyte::Renderer::ShaderProgramHandle m_triangleShader =
+        Lyte::Renderer::kInvalidShaderProgramHandle;
 };
 
 int main()

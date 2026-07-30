@@ -1,5 +1,8 @@
 #include "engine/core/Application.hpp"
+#include "engine/platform/Inputs.hpp"
 #include "engine/platform/Time.hpp"
+
+#include <iostream>
 
 namespace Lyte
 {
@@ -15,6 +18,8 @@ bool Application::Initialize(const Platform::WindowDesc& desc)
         m_window.Destroy();
         return false;
     }
+
+    Platform::Inputs::keystates = SDL_GetKeyboardState(NULL);
 
     OnInitialize();
     return true;
@@ -41,6 +46,10 @@ void Application::Run()
                 m_renderer->Resize(event.width, event.height);
             }
 
+            if (event.type == Platform::EventType::MouseMoved)
+            {
+                Platform::Inputs::SetMousePos(event.mouseX, event.mouseY);
+            }
             OnEvent(event);
         }
 
